@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone flashlight test</title>
+<style>
+:root { color-scheme: dark; --bg: #1b1220; --panel: #2a1d31; --line: #59445f; --ink: #fff8ec; --soft: #d3c2d3; --light: #ffe9a8; --bad: #ffb0a0; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 20px 110px; }
+h1 { font-size: 34px; line-height: 1.08; margin: 0 0 10px; letter-spacing: -.01em; }
+h2 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+p { margin: 0 0 16px; }
+.soft { color: var(--soft); }
+.warn { background: var(--light); color: #2b1c08; padding: 14px 16px; border-radius: 12px; }
+.err { color: var(--bad); }
+svg { display: block; width: 100%; height: 200px; margin: 0 0 16px; }
+button, input { font: inherit; color: inherit; border-radius: 12px; min-height: 52px; width: 100%; }
+button { border: 1px solid var(--line); background: var(--panel); padding: 10px 16px; font-weight: 600; cursor: pointer; }
+button.main { background: var(--light); color: #2b1c08; border-color: var(--light); }
+button:disabled { opacity: .5; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.row { display: grid; gap: 10px; margin: 0 0 16px; }
+.tempo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tempo button[aria-pressed=true] { border: 2px solid var(--light); color: var(--light); }
+label { display: block; font-weight: 600; margin: 0 0 6px; }
+input { background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; margin: 0 0 16px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border-radius: 12px; padding: 14px 16px; font: 15px/1.5 ui-monospace, Menlo, monospace; user-select: all; -webkit-user-select: all; }
+#stop { position: fixed; z-index: 3; left: 20px; right: 20px; bottom: 20px; width: auto; max-width: 480px; margin: 0 auto; background: #fff; color: #1b1220; border: 2px solid #1b1220; }
+#glow { position: fixed; inset: 0; z-index: 2; background: #000; }
+#cam { position: fixed; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="s-start">
+    <h1>Can this phone join a light show?</h1>
+    <svg viewBox="0 0 400 200" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></linearGradient></defs>
+      <path d="M128 62 400 -30V170Z" fill="url(#g)" opacity=".9"/>
+      <g transform="rotate(-8 90 110)"><rect x="42" y="28" width="96" height="190" rx="18" fill="#0d0810"/><rect x="46" y="32" width="88" height="182" rx="15" fill="#6d4f78"/><rect x="54" y="40" width="72" height="46" rx="12" fill="#4b3454"/><circle cx="74" cy="63" r="14" fill="#0d0810"/><circle cx="74" cy="63" r="6" fill="#33405e"/><circle cx="110" cy="63" r="8" fill="#fff6d0"/></g>
+    </svg>
+    <p>This takes about a minute. It checks the flashlight, a pulsing beat and the screen.</p>
+    <p class="warn"><strong>This test uses flashing light</strong>, up to 2 flashes a second. Don't run it if you, or anyone near you, may be sensitive to flashing lights.</p>
+    <p class="soft">Your browser will ask to use the camera, because that is how a web page reaches the flashlight. Nothing is recorded or sent.</p>
+    <button class="main" id="start">Start the test</button>
+    <p class="err" id="start-err" role="alert" hidden></p>
+    <button id="skip" hidden>Continue with the screen test only</button>
+  </section>
+
+  <section id="s-torch" hidden>
+    <h2>1. Flashlight</h2>
+    <p>Look at the back of your phone. The flashlight should be on now.</p>
+    <p class="soft" id="torch-note"></p>
+    <h2>Is it on?</h2>
+    <div class="row" data-q="torch"><button data-a="Yes">Yes, it's on</button><button data-a="No">No</button></div>
+    <button id="torch-again">Try again</button>
+  </section>
+
+  <section id="s-pulse" hidden>
+    <h2>2. Pulse</h2>
+    <p>The flashlight will pulse for 10 seconds. If a friend is doing the test too, choose the same speed and hold the phones side by side.</p>
+    <div class="row tempo" id="tempo"><button data-bpm="60" aria-pressed="false">60 BPM</button><button data-bpm="90" aria-pressed="false">90 BPM</button><button data-bpm="120" aria-pressed="true">120 BPM</button></div>
+    <button class="main" id="pulse">Start pulsing</button>
+    <div id="pulse-q" hidden>
+      <h2 style="margin-top:20px">How did it look?</h2>
+      <div class="row" data-q="pulse"><button data-a="Steady">Steady, on a clear beat</button><button data-a="Uneven">Uneven or skipping</button><button data-a="Did not pulse">It didn't pulse</button></div>
+    </div>
+  </section>
+
+  <section id="s-screen" hidden>
+    <h2>3. Screen</h2>
+    <p>The whole screen will pulse in colour for 10 seconds. Turn your brightness up first.</p>
+    <button class="main" id="screen">Start the screen pulse</button>
+    <div id="screen-q" hidden>
+      <h2 style="margin-top:20px">How did it look?</h2>
+      <div class="row" data-q="screen"><button data-a="Good">Bright and steady</button><button data-a="Weak">Too dim or uneven</button><button data-a="Did not work">It didn't work</button></div>
+    </div>
+  </section>
+
+  <section id="s-done" hidden>
+    <h1>Done, thank you</h1>
+    <label for="model">Which phone is this?</label>
+    <input id="model" autocomplete="off" maxlength="60" placeholder="For example, iPhone 15 or Galaxy S23">
+    <p>Send this result to whoever gave you the link:</p>
+    <pre id="result"></pre>
+    <div class="row"><button class="main" id="share">Share result</button><button id="copy">Copy result</button><button id="restart">Test again</button></div>
+    <p class="soft" id="copied" role="status"></p>
+  </section>
+</main>
+<div id="glow" hidden></div>
+<button id="stop" hidden>Stop the light</button>
+<video id="cam" playsinline muted aria-hidden="true"></video>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+  const RUN_MS = 10000;
+  const ON_MS = 180;
+  let track = null;
+  let run = 0; // increases to cancel whatever is flashing
+  let bpm = 120;
+  let res = {};
+
+  const show = (id) => {
+    for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id;
+    scrollTo(0, 0);
+  };
+
+  // ---- camera and flashlight ----
+  const caps = (t) => { try { return t.getCapabilities ? t.getCapabilities() : {}; } catch { return {}; } };
+
+  function closeCamera() {
+    if (track) track.stop(); // also switches the flashlight off
+    track = null;
+    $('cam').srcObject = null;
+  }
+
+  async function useCamera(video) {
+    closeCamera();
+    const stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+    track = stream.getVideoTracks()[0];
+    $('cam').srcObject = stream;
+    // The preview only keeps the camera awake; never let it hold up the test.
+    await Promise.race([$('cam').play().catch(() => {}), wait(1500)]);
+    await wait(300); // some phones report the flashlight only once the camera is running
+  }
+
+  async function openCamera() {
+    if (!window.isSecureContext) throw new Error('insecure');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+    await useCamera({ facingMode: { ideal: 'environment' } });
+    if (caps(track).torch) return;
+    // Phones with several back cameras may offer the flashlight on only one of them.
+    const first = track.getSettings().deviceId;
+    const others = (await navigator.mediaDevices.enumerateDevices())
+      .filter((d) => d.kind === 'videoinput' && d.deviceId && d.deviceId !== first && /back|rear|environment/i.test(d.label));
+    for (const d of others) {
+      try { await useCamera({ deviceId: { exact: d.deviceId } }); } catch { continue; }
+      if (caps(track).torch) return;
+    }
+    if (others.length) await useCamera({ facingMode: { ideal: 'environment' } });
+  }
+
+  // Tried even when the phone doesn't report a flashlight, since that report can be wrong.
+  async function torch(on) {
+    if (!track) throw new Error('no camera');
+    await track.applyConstraints({ advanced: [{ torch: on }] });
+  }
+
+  async function lightOn() {
+    $('torch-note').textContent = '';
+    try {
+      await torch(true);
+      $('stop').hidden = false;
+    } catch (e) {
+      res.error = e.name || e.message;
+      $('torch-note').textContent = 'The browser refused to switch it on.';
+    }
+  }
+
+  async function stopAll() {
+    run++;
+    $('stop').hidden = true;
+    $('glow').hidden = true;
+    if (track) await torch(false).catch(() => {});
+  }
+
+  // Beats fall on multiples of the interval on the phone's own clock, so phones
+  // running this page side by side flash at roughly the same moment.
+  async function pulse(onFn, offFn) {
+    const me = ++run;
+    const gap = 60000 / bpm; // never below 500 ms, so at most 2 flashes a second
+    const end = Date.now() + RUN_MS;
+    const took = [];
+    let beats = 0;
+    let missed = 0;
+    let next = Math.ceil((Date.now() + 100) / gap) * gap;
+    $('stop').hidden = false;
+    while (next < end && me === run) {
+      await wait(next - Date.now());
+      if (me !== run) break;
+      const t = performance.now();
+      await onFn(beats);
+      took.push(performance.now() - t);
+      await wait(ON_MS);
+      await offFn();
+      beats++;
+      next += gap;
+      while (next < Date.now()) { next += gap; missed++; }
+    }
+    const stopped = me !== run;
+    if (!stopped) await stopAll();
+    took.sort((a, b) => a - b);
+    return { stopped, beats, missed, mid: Math.round(took[took.length >> 1] || 0), max: Math.round(took[took.length - 1] || 0) };
+  }
+
+  // ---- steps ----
+  const errors = {
+    NotAllowedError: 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.',
+    NotFoundError: 'No camera was found on this device.',
+    NotReadableError: 'Another app is using the camera. Close it and try again.',
+    insecure: 'This page must be opened from a secure https link.',
+    unsupported: 'This browser can\'t use the camera. Open the link in Safari or Chrome instead of inside another app.',
+  };
+
+  $('start').onclick = async () => {
+    res = {};
+    $('start').disabled = true;
+    $('start-err').hidden = true;
+    try {
+      await openCamera();
+      res.reported = caps(track).torch ? 'Yes' : 'No';
+      show('s-torch');
+      await lightOn();
+    } catch (e) {
+      closeCamera();
+      const key = errors[e.name] ? e.name : e.message;
+      res.error = errors[e.name] ? e.name : (e.message || e.name);
+      $('start-err').textContent = errors[key] || `The camera didn't start (${e.name}).`;
+      $('start-err').hidden = false;
+      $('skip').hidden = false;
+    }
+    $('start').disabled = false;
+  };
+  $('skip').onclick = () => { res.torch = 'Not tested'; show('s-screen'); };
+  $('torch-again').onclick = async () => { await stopAll(); await wait(500); await lightOn(); };
+
+  $('tempo').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    bpm = Number(b.dataset.bpm);
+    for (const x of $('tempo').children) x.setAttribute('aria-pressed', x === b);
+  };
+
+  $('pulse').onclick = async () => {
+    $('pulse').disabled = true;
+    try {
+      const r = await pulse(() => torch(true), () => torch(false));
+      if (!r.stopped) res.timing = `${r.beats} flashes at ${bpm} BPM, ${r.missed} missed, switch time ${r.mid} ms (slowest ${r.max} ms)`;
+    } catch (e) {
+      res.error = e.name || e.message;
+      await stopAll();
+    }
+    $('pulse').disabled = false;
+    $('pulse').textContent = 'Pulse again';
+    $('pulse-q').hidden = false;
+  };
+
+  $('screen').onclick = async () => {
+    const colours = ['#ffffff', '#4fc3ff', '#ffd54a', '#7dff9b'];
+    const glow = $('glow');
+    $('screen').disabled = true;
+    glow.style.background = '#000';
+    glow.hidden = false;
+    let lock = null;
+    try { lock = await navigator.wakeLock.request('screen'); } catch { /* not supported */ }
+    res.awake = lock ? 'Yes' : 'No';
+    await pulse(async (i) => { glow.style.background = colours[i % colours.length]; }, async () => { glow.style.background = '#000'; });
+    if (lock) lock.release().catch(() => {});
+    $('screen').disabled = false;
+    $('screen').textContent = 'Pulse again';
+    $('screen-q').hidden = false;
+  };
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const q = b.parentElement.dataset.q;
+    res[q] = b.dataset.a;
+    await stopAll();
+    if (q === 'torch') show(b.dataset.a === 'Yes' ? 's-pulse' : 's-screen');
+    else if (q === 'pulse') show('s-screen');
+    else { closeCamera(); render(); show('s-done'); }
+  });
+
+  $('stop').onclick = stopAll;
+  // Leaving the page always switches the light off.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+  addEventListener('pagehide', closeCamera);
+
+  // ---- result ----
+  function browser() {
+    const u = navigator.userAgent;
+    const m = (re) => (u.match(re) || [])[1];
+    const os = /iPhone|iPad/.test(u) ? `iPhone/iPad, iOS ${(m(/OS (\d+[_\d]*)/) || '?').replace(/_/g, '.')} (as reported)` : /Android/.test(u) ? `Android ${m(/Android ([\d.]+)/) || ''}` : 'Other device';
+    const name = m(/CriOS\/(\d+)/) ? `Chrome ${m(/CriOS\/(\d+)/)}` : m(/SamsungBrowser\/(\d+)/) ? `Samsung Internet ${m(/SamsungBrowser\/(\d+)/)}`
+      : m(/(?:FxiOS|Firefox)\/(\d+)/) ? `Firefox ${m(/(?:FxiOS|Firefox)\/(\d+)/)}` : m(/Edg\w*\/(\d+)/) ? `Edge ${m(/Edg\w*\/(\d+)/)}`
+      : m(/Chrome\/(\d+)/) ? `Chrome ${m(/Chrome\/(\d+)/)}` : m(/Version\/([\d.]+)/) ? `Safari ${m(/Version\/([\d.]+)/)}` : 'unknown browser';
+    return `${os}, ${name}`;
+  }
+
+  function render() {
+    $('result').textContent = [
+      'Phone flashlight test',
+      `Phone: ${$('model').value.trim() || 'not given'}`,
+      `System: ${browser()}`,
+      `Flashlight came on: ${res.torch || 'Not answered'}`,
+      `Browser reports a flashlight: ${res.reported || 'Not tested'}`,
+      `Pulse: ${res.pulse || 'Not tested'}`,
+      res.timing && `Timing: ${res.timing}`,
+      `Screen: ${res.screen || 'Not tested'}`,
+      `Can keep screen awake: ${res.awake || 'Not tested'}`,
+      res.error && `Error: ${res.error}`,
+    ].filter(Boolean).join('\n');
+  }
+  $('model').oninput = render;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText($('result').textContent);
+      $('copied').textContent = 'Copied. Paste it into a message.';
+    } catch {
+      $('copied').textContent = 'Copying was blocked. Press and hold the result to copy it.';
+    }
+  }
+  $('copy').onclick = copy;
+  $('share').onclick = async () => {
+    if (!navigator.share) return copy();
+    try { await navigator.share({ text: $('result').textContent }); } catch (e) { if (e.name !== 'AbortError') copy(); }
+  };
+  $('restart').onclick = () => {
+    for (const id of ['pulse-q', 'screen-q', 'start-err', 'skip']) $(id).hidden = true;
+    $('pulse').textContent = 'Start pulsing';
+    $('screen').textContent = 'Start the screen pulse';
+    $('copied').textContent = '';
+    show('s-start');
+  };
+}
+</script>
+</body>
+</html>
